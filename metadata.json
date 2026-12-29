@@ -1,0 +1,6 @@
+{
+  "name": "Clearflow",
+  "description": "Private, mobile-responsive personal cash flow ledger to declare bank account balances, log daily transactions and transfers, and visualize weekly and monthly spending percentages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Security Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidCurrency(currency) {
+      return currency in ['USD', 'NGN', 'GBP', 'EUR', 'CAD', 'AUD', 'GHS', 'KES', 'ZAR', 'INR', 'JPY'];
+    }
+
+    function isValidAccountType(accountType) {
+      return accountType in ['checking', 'savings', 'cash', 'credit', 'investment', 'wallet'];
+    }
+
+    function isValidTransactionType(txType) {
+      return txType in ['expense', 'income', 'transfer'];
+    }
+
+    function isValidIsoDate(dateStr) {
+      return dateStr is string
+        && dateStr.size() == 10
+        && dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidHexColor(color) {
+      return color is string
+        && color.size() == 7
+        && color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    // ---- Entity Validation Blueprints (never reference resource/diff) ----
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'currency', 'monthlyBudget', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'currency', 'monthlyBudget', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() <= 160
+        && isValidCurrency(data.currency)
+        && isValidNumberRange(data.monthlyBudget, 0, 1000000000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccountNumber(num) {
+      return num is string
+        && num.size() >= 4
+        && num.size() <= 34
+        && num.matches('^[0-9A-Za-z\\s\\-]+$');
+    }
+
+    function isValidBankAccount(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'institution', 'accountType', 'balance',
+          'accountNumber', 'color', 'includeInTotal', 'notes',
+          'balanceUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'institution', 'accountType', 'balance',
+          'accountNumber', 'lastFour', 'color', 'includeInTotal', 'notes',
+          'balanceUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.institution is string && data.institution.size() <= 60
+        && isValidAccountType(data.accountType)
+        && isValidNumberRange(data.balance, -1000000000000, 1000000000000)
+        && isValidAccountNumber(data.accountNumber)
+        && (!('lastFour' in data) || (data.lastFour is string && data.lastFour.size() <= 4))
+        && isValidHexColor(data.color)
+        && data.includeInTotal is bool
+        && data.notes is string && data.notes.size() <= 200
+        && data.balanceUpdatedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLegacyBankAccountBalanceUpdate(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'institution', 'accountType', 'balance',
+          'color', 'includeInTotal', 'notes',
+          'balanceUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'institution', 'accountType', 'balance',
+          'lastFour', 'accountNumber', 'color', 'includeInTotal', 'notes',
+          'balanceUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidNumberRange(data.balance, -1000000000000, 1000000000000)
+        && data.balanceUpdatedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'type', 'amount', 'fee', 'date', 'title',
+          'category', 'accountId', 'toAccountId', 'note',
+          'appliedToBalance', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'type', 'amount', 'fee', 'date', 'title',
+          'category', 'accountId', 'toAccountId', 'note',
+          'appliedToBalance', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidTransactionType(data.type)
+        && isValidNumberRange(data.amount, 0.01, 1000000000000)
+        && isValidNumberRange(data.fee, 0, 1000000000)
+        && isValidIsoDate(data.date)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && isValidId(data.accountId)
+        && data.toAccountId is string && data.toAccountId.size() <= 128
+        && (
+          (data.type == 'transfer' && isValidId(data.toAccountId) && data.toAccountId != data.accountId)
+          || (data.type != 'transfer' && data.toAccountId == '')
+        )
+        && data.note is string && data.note.size() <= 300
+        && data.appliedToBalance is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBalanceSnapshot(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'accountId', 'accountName', 'previousBalance',
+          'newBalance', 'date', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'accountId', 'accountName', 'previousBalance',
+          'newBalance', 'date', 'note', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == userId && data.ownerId == request.auth.uid
+        && isValidId(data.accountId)
+        && data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 60
+        && isValidNumberRange(data.previousBalance, -1000000000000, 1000000000000)
+        && isValidNumberRange(data.newBalance, -1000000000000, 1000000000000)
+        && isValidIsoDate(data.date)
+        && data.note is string && data.note.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Private User Profile (PII strictly isolated to owner) ----
+    match /users/{userId} {
+      allow list: if false;
+      allow get: if isOwner(userId) && isValidId(userId) && (resource == null || existing().uid == request.auth.uid);
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'currency', 'monthlyBudget', 'updatedAt']);
+      allow delete: if false;
+
+      // ---- User-Declared Bank Accounts ----
+      match /accounts/{accountId} {
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow get: if isOwner(userId) && isValidId(accountId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow create: if isOwner(userId)
+          && isValidId(accountId)
+          && isValidBankAccount(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().balanceUpdatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(accountId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Quick balance update / reconciliation / transaction delta (supports legacy docs)
+            (
+              isValidLegacyBankAccountBalanceUpdate(incoming(), userId)
+              && incoming().balanceUpdatedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'balanceUpdatedAt', 'updatedAt'])
+            )
+            // Action: Full account details edit (with optional balance update)
+            || (
+              isValidBankAccount(incoming(), userId)
+              && incoming().balanceUpdatedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'institution', 'accountType', 'balance', 'accountNumber',
+                'color', 'includeInTotal', 'notes', 'balanceUpdatedAt', 'updatedAt'
+              ])
+            )
+            // Action: Metadata-only edit keeping balanceUpdatedAt unchanged
+            || (
+              isValidBankAccount(incoming(), userId)
+              && incoming().balanceUpdatedAt == existing().balanceUpdatedAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'institution', 'accountType', 'accountNumber',
+                'color', 'includeInTotal', 'notes', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isOwner(userId) && isValidId(accountId) && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Daily Transactions & Account Transfers ----
+      match /transactions/{transactionId} {
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow get: if isOwner(userId) && isValidId(transactionId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow create: if isOwner(userId)
+          && isValidId(transactionId)
+          && isValidTransaction(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().accountId))
+          && (
+            incoming().type != 'transfer'
+            || existsAfter(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().toAccountId))
+          );
+        allow update: if isOwner(userId)
+          && isValidId(transactionId)
+          && isValidTransaction(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'type', 'amount', 'fee', 'date', 'title', 'category',
+            'accountId', 'toAccountId', 'note', 'appliedToBalance', 'updatedAt'
+          ])
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().accountId))
+          && (
+            incoming().type != 'transfer'
+            || existsAfter(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().toAccountId))
+          );
+        allow delete: if isOwner(userId) && isValidId(transactionId) && existing().ownerId == request.auth.uid;
+      }
+
+      // ---- Immutable Manual Balance Declaration History ----
+      match /balanceSnapshots/{snapshotId} {
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow get: if isOwner(userId) && isValidId(snapshotId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow create: if isOwner(userId)
+          && isValidId(snapshotId)
+          && isValidBalanceSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/accounts/$(incoming().accountId));
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(snapshotId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

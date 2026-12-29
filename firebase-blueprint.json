@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account preferences and profile metadata stored strictly under the owning user's path.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown in the user's private workspace."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "User email address (private PII)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "NGN", "GBP", "EUR", "CAD", "AUD", "GHS", "KES", "ZAR", "INR", "JPY"],
+          "description": "Preferred ISO 4217 currency code for display formatting."
+        },
+        "monthlyBudget": {
+          "type": "number",
+          "description": "Optional target monthly spending budget."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "currency", "monthlyBudget", "createdAt", "updatedAt"]
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "A user-declared bank account, wallet, cash at hand balance, or credit account with its declared current balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Official account name for this bank account or cash wallet."
+        },
+        "institution": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Bank or provider name (e.g., GTBank, Access Bank, Chase, Revolut, Monzo)."
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["checking", "savings", "cash", "credit", "investment", "wallet"],
+          "description": "Type of financial account."
+        },
+        "balance": {
+          "type": "number",
+          "description": "Current balance declared or maintained in this account."
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 34,
+          "pattern": "^[0-9A-Za-z\\s\\-]+$",
+          "description": "Required account number (or CASH-HAND identifier for the cash at hand balance)."
+        },
+        "color": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex accent color used for visual distinction in charts and lists."
+        },
+        "includeInTotal": {
+          "type": "boolean",
+          "description": "Whether this account is included in total net balance KPIs."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional short note about this account."
+        },
+        "balanceUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the balance was last declared or adjusted."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "institution",
+        "accountType",
+        "balance",
+        "accountNumber",
+        "color",
+        "includeInTotal",
+        "notes",
+        "balanceUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A single daily expense, income entry, account-to-account transfer, or cash withdrawal (transfer to cash at hand).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income", "transfer"],
+          "description": "Kind of money movement."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Strictly positive transaction amount."
+        },
+        "fee": {
+          "type": "number",
+          "description": "Optional non-negative fee charged on transfers or withdrawals."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "ISO local calendar day (YYYY-MM-DD) for daily page grouping."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Short merchant or transaction description."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Spending, income, transfer, or Cash Withdrawal category label."
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Source account ID (for expense/transfer/withdrawal) or destination account ID (for income)."
+        },
+        "toAccountId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Destination account ID for transfers/withdrawals (empty string for expense/income)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional memo or receipt note."
+        },
+        "appliedToBalance": {
+          "type": "boolean",
+          "description": "Whether this entry was applied to its linked bank account or cash at hand balance(s)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when logged."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "amount",
+        "fee",
+        "date",
+        "title",
+        "category",
+        "accountId",
+        "toAccountId",
+        "note",
+        "appliedToBalance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BalanceSnapshot": {
+      "title": "BalanceSnapshot",
+      "description": "Audit log entry recorded when a user explicitly declares or reconciles a bank account or cash at hand balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Bank account or cash at hand document ID."
+        },
+        "accountName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Snapshot of account name at time of balance update."
+        },
+        "previousBalance": {
+          "type": "number",
+          "description": "Balance before reconciliation."
+        },
+        "newBalance": {
+          "type": "number",
+          "description": "Newly declared balance."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Local ISO day (YYYY-MM-DD) when declared."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional reason for balance adjustment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the snapshot."
+        }
+      },
+      "required": [
+        "ownerId",
+        "accountId",
+        "accountName",
+        "previousBalance",
+        "newBalance",
+        "date",
+        "note",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and currency preferences. Accessible strictly by the owning user."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "User-declared bank accounts, cash at hand balances, and current balances. Accessible strictly by the owning user."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Daily expense, income, transfer, and cash withdrawal ledger entries. Accessible strictly by the owning user."
+    },
+    "/users/{userId}/balanceSnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/BalanceSnapshot" },
+      "description": "Immutable history of manual balance declarations. Accessible strictly by the owning user."
+    }
+  }
+}

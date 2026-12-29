@@ -1,0 +1,101 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --cf-canvas: #F6F7F9;
+  --cf-surface: #FFFFFF;
+  --cf-line: #E4E7EC;
+  --cf-ink: #0F172A;
+  --cf-ink-secondary: #475569;
+  --cf-ink-muted: #64748B;
+  --cf-accent: #0F5132;
+  --cf-accent-hover: #0B3E26;
+  --cf-accent-soft: #ECF5F0;
+  --cf-income: #15803D;
+  --cf-expense: #B91C1C;
+  --cf-transfer: #1D4ED8;
+}
+
+.dark {
+  --cf-canvas: #0B1117;
+  --cf-surface: #121A23;
+  --cf-line: #23303E;
+  --cf-ink: #F1F5F9;
+  --cf-ink-secondary: #CBD5E1;
+  --cf-ink-muted: #94A3B8;
+  --cf-accent: #1E7E52;
+  --cf-accent-hover: #249661;
+  --cf-accent-soft: #132C22;
+  --cf-income: #4ADE80;
+  --cf-expense: #F87171;
+  --cf-transfer: #60A5FA;
+}
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--cf-canvas);
+  --color-surface: var(--cf-surface);
+  --color-line: var(--cf-line);
+  --color-ink: var(--cf-ink);
+  --color-ink-secondary: var(--cf-ink-secondary);
+  --color-ink-muted: var(--cf-ink-muted);
+
+  --color-accent: var(--cf-accent);
+  --color-accent-hover: var(--cf-accent-hover);
+  --color-accent-soft: var(--cf-accent-soft);
+
+  --color-income: var(--cf-income);
+  --color-expense: var(--cf-expense);
+  --color-transfer: var(--cf-transfer);
+}
+
+@layer base {
+  html {
+    background-color: var(--cf-canvas);
+    color: var(--cf-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--cf-canvas);
+    color: var(--cf-ink);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pb-sheet-safe {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
